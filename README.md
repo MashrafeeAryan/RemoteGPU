@@ -4,105 +4,130 @@
 
 <h1 align="center">RemoteGPU</h1>
 
-<p align="center">Run your program on one computer and use an NVIDIA GPU on another.</p>
+<p align="center">Run a program on your computer. Use the NVIDIA GPU in another one.</p>
 
-The Linux client forwards CUDA Driver API calls over TCP.
+## How it works
 
-## Quick start
+1. Your program asks a GPU to do some math. It uses the **CUDA Driver API**,
+   NVIDIA’s set of commands for things like making space in GPU memory and
+   running GPU code.
+2. RemoteGPU sends those commands and any needed data to the **GPU server**
+   using **TCP**, a way for computers to send messages over a network.
+3. The server’s GPU does the math. Results stay in GPU memory until your
+   program asks for a copy.
 
-Clone this repo on two 64-bit Linux machines with GNU Make and a C++20
-compiler. The GPU machine needs an NVIDIA driver with CUDA 12.8 Driver API
-support. Building RemoteGPU requires no CUDA toolkit.
+## Run the demo
 
-**1. Start the server on the GPU machine**
+You need two **64-bit Linux** computers. Both need GNU Make and a C++20
+compiler. The GPU server needs an NVIDIA driver with CUDA 12.8 Driver API
+support. You can build RemoteGPU without the CUDA toolkit.
+
+**1. Get the code on both computers**
 
 ```sh
+git clone https://github.com/MashrafeeAryan/RemoteGPU.git
+cd RemoteGPU
 make
+```
+
+**2. Start RemoteGPU on the computer with the NVIDIA GPU**
+
+```sh
 ./build/kernelrelay-server --device 0 --port 48555
 ```
 
-**2. Open an SSH tunnel on the client**
+**3. Connect from your computer**
+
+An **SSH tunnel** carries the connection to the GPU server and encrypts it
+along the way. Replace `user@gpu-host` with the username and address you use
+to sign in to the GPU computer. Leave this terminal open.
 
 ```sh
 ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
   -L 127.0.0.1:48555:127.0.0.1:48555 user@gpu-host
 ```
 
-**3. Run the demo in another client terminal**
+**4. Run the demo on your computer**
+
+Open another terminal in the RemoteGPU folder.
 
 ```sh
-make
 ./scripts/kernelrelay-run ./build/kernelrelay-benchmark
 ```
 
-The demo checks the result of adding two arrays on the remote GPU. It reports
-setup, upload, kernel launch, and download times.
+The demo adds two lists on the GPU, checks every answer, and shows how long
+each step took.
 
 <details>
-<summary>Compare local and remote performance</summary>
+<summary>Compare the speed with and without RemoteGPU</summary>
 
-Run the same binary directly on the GPU machine with NVIDIA’s driver on the
-library search path:
+Run the same demo directly on the GPU computer. This uses the **native
+driver**, NVIDIA’s own driver on that machine.
 
 ```sh
 ./build/kernelrelay-benchmark
 ```
 
-Use GPU 0 for both runs. Run the benchmarks separately. Check that their
-checksums match, then compare the timings. The remote run includes the TCP
-and SSH overhead.
+Run one demo at a time and use GPU 0 for both. The printed **checksum** is a
+single number made from all the answers. Check that it matches before
+comparing the timings.
 
-The demo accepts a PTX file, an element count, and a kernel launch count.
-Use the same arguments for the native run.
+You can pass the GPU code file (PTX), the number of elements, and how many
+times to run the GPU code. Use the same values for both runs. Smaller lists
+show the cost of sending many commands. Larger lists show the cost of
+sending more data.
 
 ```sh
 ./scripts/kernelrelay-run ./build/kernelrelay-benchmark examples/vector_add.ptx 1024 1000
 ./scripts/kernelrelay-run ./build/kernelrelay-benchmark examples/vector_add.ptx 4000000 100
 ```
 
-The smaller input emphasizes launch overhead. The larger one exercises
-multi-frame memory transfers.
-
 </details>
 
 <details>
 <summary>CUDA support and connection settings</summary>
 
-The [CUDA header](include/kernelrelay/cuda.h) lists the supported Driver API
-calls. They cover device discovery, GPU memory and copies, PTX modules,
-kernel launches through `kernelParams`, explicit streams, and synchronization.
-The program sees the assigned GPU as device 0 and can use one live CUDA context
-per connection. CUDA Runtime, PyTorch, managed memory, asynchronous copies,
-and per-thread default streams are outside this interface.
+[Supported CUDA commands](include/kernelrelay/cuda.h) include finding the GPU,
+making space in GPU memory, copying data, loading PTX, launching GPU functions
+with `kernelParams`, using explicit streams, and waiting for work to finish.
+A **kernel** is a function that runs on the GPU. A **stream** is a queue of GPU
+work. A **CUDA context** holds a program’s GPU resources. Each connection can
+have one active context. The driver must provide `cuFuncGetParamInfo`, which
+tells RemoteGPU how to send a kernel’s inputs.
 
-The server listens on loopback. Use one server per GPU on a trusted host where
-you control access to local TCP ports. A session reserves a whole GPU until the
-connection closes. A second client receives `CUDA_ERROR_NOT_READY` and can
-retry after the first session ends. A lost connection discards the session’s
-GPU state.
+RemoteGPU assigns the whole GPU to one connection at a time. A second program gets
+`CUDA_ERROR_NOT_READY` and can try again when the GPU is free. Closing the
+connection frees the GPU resources for the next program. Use one server per
+GPU on a trusted machine where you control access to local ports.
 
-The launcher selects the RemoteGPU client library. It connects to
-`127.0.0.1:48555` by default. Use `KERNELRELAY_HOST` and `KERNELRELAY_PORT`
-to select a different tunnel endpoint. The GPU driver must expose
-`cuFuncGetParamInfo`.
+The server listens only on the GPU computer’s **loopback address**, which is
+reachable from that computer. The SSH tunnel connects to it there. The
+launcher connects to `127.0.0.1:48555` on your computer by default. To use a
+different tunnel endpoint, set `KERNELRELAY_HOST` and `KERNELRELAY_PORT`.
+
+PyTorch, the CUDA Runtime API, managed memory, asynchronous copies, and
+per-thread default streams are outside the supported set.
 
 </details>
 
 <details>
-<summary>Source layout and protocol</summary>
+<summary>Where to look in the code</summary>
 
-- [Client](client/) exports CUDA symbols and forwards calls.
-- [Server](server/) owns the CUDA context and executes requests.
-- [Protocol](protocol/) encodes messages and handles TCP I/O.
-- [Examples](examples/) contains the PTX kernel and benchmark.
+| Folder | What it does |
+| --- | --- |
+| [`client/`](client/) | Runs beside your program and sends its CUDA commands. |
+| [`server/`](server/) | Receives commands and runs them through NVIDIA’s driver. |
+| [`protocol/`](protocol/) | Defines the messages both sides send over TCP. |
+| [`examples/`](examples/) | Contains the list-adding GPU code and the demo. |
 
-Each frame has a 20-byte header with the marker, version, operation, CUDA
-status, and payload size. Protocol integers use network byte order. CUDA data
-and arguments retain their byte layout. Replies use the request’s operation
-number. Copies larger than 8 MiB are split into several requests.
+Each message starts with a 20-byte header that holds the protocol marker,
+version, command number, CUDA status, and how much data follows.
+Header numbers use **network byte order**, a standard order for the bytes
+that make up numbers. GPU data keeps its original byte layout. A reply uses
+the same command number as its request. Copies over 8 MiB use several requests.
 
-On kernel lookup, the server returns the size and offset of each argument.
-The client uses this layout for later launches. GPU memory stays on the server
-between requests, so subsequent launches can reuse it.
+When a program looks up a kernel, the server sends the size and position of
+each input. The client uses that information to send the inputs when it runs
+the kernel. Later kernels can reuse data already in GPU memory.
 
 </details>
