@@ -1,6 +1,6 @@
-# KernelRelay
+# RemoteGPU
 
-KernelRelay runs CUDA Driver API calls on an NVIDIA GPU in another machine. The
+RemoteGPU runs CUDA Driver API calls on an NVIDIA GPU in another machine. The
 application runs on a Linux client. The GPU server loads NVIDIA's driver and
 executes the CUDA calls it receives over TCP.
 
@@ -9,7 +9,7 @@ executes the CUDA calls it receives over TCP.
 Run `make` from the project directory on both machines. The build needs GNU Make
 and a C++20 compiler. The client and server are 64-bit Linux programs. The server
 needs an NVIDIA GPU and a driver that exposes the CUDA 12.8 Driver API, including
-`cuFuncGetParamInfo`. The CUDA toolkit is optional for building KernelRelay.
+`cuFuncGetParamInfo`. The CUDA toolkit is optional for building RemoteGPU.
 
 ## Run on two machines
 
@@ -42,13 +42,13 @@ to use a different tunnel endpoint.
 Use a GPU host where you control who can access local TCP ports. SSH protects
 traffic between the two machines. A process that can reach the server's
 loopback port can request access, so keep one server per GPU on a trusted host.
-A session reserves that GPU within KernelRelay until its connection closes.
+A session reserves that GPU within RemoteGPU until its connection closes.
 A second client receives `CUDA_ERROR_NOT_READY` and can retry later.
 
 ## Compare with the native driver
 
 On the GPU machine, run the same benchmark binary directly, outside the
-KernelRelay launch script and with the NVIDIA driver on the library search path:
+`kernelrelay-run` launch script and with the NVIDIA driver on the library search path:
 
 ```sh
 ./build/kernelrelay-benchmark
