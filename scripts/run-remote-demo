@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ ${1:-} == --help ]]; then
+    echo "Usage: run-remote-demo [SSH_LOGIN [PTX_FILE ELEMENTS ITERATIONS]]"
+    exit 0
+fi
+
+if [[ $# -gt 0 ]]; then
+    ssh_login=$1
+    shift
+else
+    read -r -p "GPU computer's SSH login or alias: " ssh_login
+fi
+
+ssh_login=${ssh_login#ssh }
+case "$ssh_login" in
+    ""|-*|*[[:space:]]*)
+        echo "Enter name@host or an SSH alias. For a custom port, use ssh://name@host:port." >&2
+        exit 2
+        ;;
+esac
+
+project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cd -- "$project_dir"
+make -s build/kernelrelay-benchmark
+
+local_port=${KERNELRELAY_PORT:-48555}
+tunnel_dir=$(mktemp -d /tmp/remotegpu.XXXXXX)
+socket="$tunnel_dir/ssh"
+
+close_tunnel() {
+    if [[ -S "$socket" ]]; then
+        ssh -S "$socket" -O exit -- "$ssh_login" >/dev/null 2>&1 || true
+        rm -f -- "$socket"
+    fi
+    rmdir -- "$tunnel_dir"
+}
+
+trap close_tunnel EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+ssh -fNT -M -S "$socket" -o ControlPersist=no \
+    -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
+    -L "127.0.0.1:$local_port:127.0.0.1:48555" -- "$ssh_login"
+
+KERNELRELAY_HOST=127.0.0.1 KERNELRELAY_PORT="$local_port" \
+    ./scripts/kernelrelay-run ./build/kernelrelay-benchmark "$@"

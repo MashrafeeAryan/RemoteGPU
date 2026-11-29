@@ -6,57 +6,32 @@
 
 <p align="center">Run a program on your computer. Use the NVIDIA GPU in another one.</p>
 
-## How it works
-
-1. Your program asks a GPU to do some math. It uses the **CUDA Driver API**,
-   NVIDIA’s set of commands for things like making space in GPU memory and
-   running GPU code.
-2. RemoteGPU sends those commands and any needed data to the **GPU server**
-   using **TCP**, a way for computers to send messages over a network.
-3. The server’s GPU does the math. Results stay in GPU memory until your
-   program asks for a copy.
+Your program runs on your computer. RemoteGPU sends its **CUDA** commands
+and data over a **TCP** network connection. The NVIDIA GPU does the math.
 
 ## Run the demo
 
-You need two **64-bit Linux** computers. Both need GNU Make and a C++20
-compiler. The GPU server needs an NVIDIA driver with CUDA 12.8 Driver API
-support. You can build RemoteGPU without the CUDA toolkit.
-
-**1. Get the code on both computers**
+Clone the repo on both Linux computers.
 
 ```sh
 git clone https://github.com/MashrafeeAryan/RemoteGPU.git
 cd RemoteGPU
-make
 ```
 
-**2. Start RemoteGPU on the computer with the NVIDIA GPU**
+**On the GPU computer**
 
 ```sh
-./build/kernelrelay-server --device 0 --port 48555
+make && ./build/kernelrelay-server
 ```
 
-**3. Connect from your computer**
-
-An **SSH tunnel** carries the connection to the GPU server and encrypts it
-along the way. Replace `user@gpu-host` with the username and address you use
-to sign in to the GPU computer. Leave this terminal open.
+**On your computer**
 
 ```sh
-ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
-  -L 127.0.0.1:48555:127.0.0.1:48555 user@gpu-host
+./scripts/run-remote-demo
 ```
 
-**4. Run the demo on your computer**
-
-Open another terminal in the RemoteGPU folder.
-
-```sh
-./scripts/kernelrelay-run ./build/kernelrelay-benchmark
-```
-
-The demo adds two lists on the GPU, checks every answer, and shows how long
-each step took.
+Enter the SSH login from your GPU provider’s Connect page or your saved SSH
+alias. The script runs the demo and closes the connection.
 
 <details>
 <summary>Compare the speed with and without RemoteGPU</summary>
@@ -72,20 +47,27 @@ Run one demo at a time and use GPU 0 for both. The printed **checksum** is a
 single number made from all the answers. Check that it matches before
 comparing the timings.
 
-You can pass the GPU code file (PTX), the number of elements, and how many
-times to run the GPU code. Use the same values for both runs. Smaller lists
-show the cost of sending many commands. Larger lists show the cost of
-sending more data.
+You can pass a GPU code file (PTX), the list size, and the number of runs.
+Smaller lists show the cost of sending commands. Larger lists show the cost
+of sending data. Use the same values when you run the demo on the GPU computer.
 
 ```sh
-./scripts/kernelrelay-run ./build/kernelrelay-benchmark examples/vector_add.ptx 1024 1000
-./scripts/kernelrelay-run ./build/kernelrelay-benchmark examples/vector_add.ptx 4000000 100
+read -r -p "GPU SSH login: " gpu_login
+./scripts/run-remote-demo "$gpu_login" examples/vector_add.ptx 1024 1000
+./scripts/run-remote-demo "$gpu_login" examples/vector_add.ptx 4000000 100
 ```
 
 </details>
 
 <details>
 <summary>CUDA support and connection settings</summary>
+
+Both computers need 64-bit Linux, GNU Make, and a C++20 compiler. The server
+needs an NVIDIA GPU and a driver that supports the CUDA 12.8 Driver API.
+Building RemoteGPU requires no CUDA toolkit.
+
+SSH encrypts the connection between the two computers. For a custom SSH
+port, use a saved SSH alias or enter the full SSH URL.
 
 [Supported CUDA commands](include/kernelrelay/cuda.h) include finding the GPU,
 making space in GPU memory, copying data, loading PTX, launching GPU functions
