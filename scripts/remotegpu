@@ -2,18 +2,17 @@
 set -euo pipefail
 
 if [[ ${1:-} == --help ]]; then
-    echo "Usage: run-remote-demo [SSH_LOGIN [PTX_FILE ELEMENTS ITERATIONS]]"
+    echo "Usage: remotegpu SSH_LOGIN PROGRAM [ARGS...]"
     exit 0
 fi
 
-if [[ $# -gt 0 ]]; then
-    ssh_login=$1
-    shift
-else
-    read -r -p "GPU computer's SSH login or alias: " ssh_login
+if [[ $# -lt 2 ]]; then
+    echo "Usage: remotegpu SSH_LOGIN PROGRAM [ARGS...]" >&2
+    exit 2
 fi
 
-ssh_login=${ssh_login#ssh }
+ssh_login=$1
+shift
 case "$ssh_login" in
     ""|-*|*[[:space:]]*)
         echo "Enter name@host or an SSH alias. For a custom port, use ssh://name@host:port." >&2
@@ -22,8 +21,7 @@ case "$ssh_login" in
 esac
 
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-cd -- "$project_dir"
-make -s build/kernelrelay-benchmark
+make -s -C "$project_dir" build/client/libcuda.so
 
 local_port=${KERNELRELAY_PORT:-48555}
 tunnel_dir=$(mktemp -d /tmp/remotegpu.XXXXXX)
@@ -46,4 +44,4 @@ ssh -fNT -M -S "$socket" -o ControlPersist=no \
     -L "127.0.0.1:$local_port:127.0.0.1:48555" -- "$ssh_login"
 
 KERNELRELAY_HOST=127.0.0.1 KERNELRELAY_PORT="$local_port" \
-    ./scripts/kernelrelay-run ./build/kernelrelay-benchmark "$@"
+    "$project_dir/scripts/kernelrelay-run" "$@"

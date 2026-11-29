@@ -9,52 +9,67 @@
 Your program runs on your computer. RemoteGPU sends its **CUDA** commands
 and data over a **TCP** network connection. The NVIDIA GPU does the math.
 
-## Run the demo
+## Run your CUDA program
 
-Clone the repo on both Linux computers.
+### 1. Sign in to the GPU computer
+
+Replace `name@host` with the SSH login from your GPU provider or your saved
+SSH alias.
+
+```sh
+ssh name@host
+```
+
+### 2. Start the server on the GPU computer
 
 ```sh
 git clone https://github.com/MashrafeeAryan/RemoteGPU.git
 cd RemoteGPU
-```
-
-**On the GPU computer**
-
-```sh
 make && ./build/kernelrelay-server
 ```
 
-**On your computer**
+Leave this terminal open.
+
+### 3. Run your program from your computer
+
+Open a second terminal on your computer. Use the same SSH login and the path
+to your CUDA program.
 
 ```sh
-./scripts/run-remote-demo
+git clone https://github.com/MashrafeeAryan/RemoteGPU.git
+cd RemoteGPU
+./scripts/remotegpu name@host /path/to/your-cuda-program
 ```
 
-Enter the SSH login from your GPU provider’s Connect page or your saved SSH
-alias. The script runs the demo and closes the connection.
+RemoteGPU closes the SSH connection when your program exits.
 
 <details>
-<summary>Compare the speed with and without RemoteGPU</summary>
+<summary>Run the included benchmark</summary>
 
-Run the same demo directly on the GPU computer. This uses the **native
-driver**, NVIDIA’s own driver on that machine.
+On your computer, build and run the benchmark through RemoteGPU:
+
+```sh
+make build/kernelrelay-benchmark
+./scripts/remotegpu name@host ./build/kernelrelay-benchmark
+```
+
+For comparison, run the same benchmark directly on the GPU computer:
 
 ```sh
 ./build/kernelrelay-benchmark
 ```
 
-Run one demo at a time and use GPU 0 for both. The printed **checksum** is a
-single number made from all the answers. Check that it matches before
-comparing the timings.
+Use GPU 0 for both runs. The benchmark checks every answer and prints a
+checksum and timings for data transfer and GPU work.
 
 You can pass a GPU code file (PTX), the list size, and the number of runs.
 Smaller lists show the cost of sending commands. Larger lists show the cost
-of sending data. Use the same values when you run the demo on the GPU computer.
+of sending data. Use the same values when you run the benchmark directly on
+the GPU computer.
 
 ```sh
-read -r -p "GPU SSH login: " gpu_login
-./scripts/run-remote-demo "$gpu_login" examples/vector_add.ptx 1024 1000
-./scripts/run-remote-demo "$gpu_login" examples/vector_add.ptx 4000000 100
+./scripts/remotegpu name@host ./build/kernelrelay-benchmark examples/vector_add.ptx 1024 1000
+./scripts/remotegpu name@host ./build/kernelrelay-benchmark examples/vector_add.ptx 4000000 100
 ```
 
 </details>
@@ -100,7 +115,7 @@ per-thread default streams are outside the supported set.
 | [`client/`](client/) | Runs beside your program and sends its CUDA commands. |
 | [`server/`](server/) | Receives commands and runs them through NVIDIA’s driver. |
 | [`protocol/`](protocol/) | Defines the messages both sides send over TCP. |
-| [`examples/`](examples/) | Contains the list-adding GPU code and the demo. |
+| [`examples/`](examples/) | Contains the GPU code and benchmark. |
 
 Each message starts with a 20-byte header that holds the protocol marker,
 version, command number, CUDA status, and how much data follows.
