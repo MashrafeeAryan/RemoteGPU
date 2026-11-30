@@ -9,6 +9,7 @@ from remotegpu.pool_client import open_request
 @asynccontextmanager
 async def reservation(profile, engine, device, minimum_mib, wait):
     deadline = time.monotonic() + wait
+    announced = False
     async with AsyncExitStack() as exit_scope:
         while True:
             try:
@@ -19,6 +20,9 @@ async def reservation(profile, engine, device, minimum_mib, wait):
                 remaining = deadline - time.monotonic()
                 if error.code != "busy" or remaining <= 0:
                     raise
+                if not announced:
+                    print("Waiting for an available GPU…", flush=True)
+                    announced = True
                 await asyncio.sleep(min(2, remaining))
             else:
                 break
