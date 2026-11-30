@@ -114,7 +114,7 @@ Socket connect_tcp(const std::string& host, uint16_t port) {
         socket.no_delay();
         return socket;
     }
-    throw std::system_error(last_error, std::generic_category(), "connect to KernelRelay");
+    throw std::system_error(last_error, std::generic_category(), "connect to RemoteGPU");
 }
 
 Socket listen_loopback(uint16_t port) {
@@ -172,7 +172,7 @@ std::optional<Frame> receive_frame(const Socket& socket) {
     if (!read_all(socket.fd(), header, true)) return std::nullopt;
     Reader reader(header);
     if (reader.u32() != protocol_magic || reader.u32() != protocol_version) {
-        throw ProtocolError("incorrect KernelRelay protocol version");
+        throw ProtocolError("incorrect RemoteGPU protocol version");
     }
     const auto operation = static_cast<Operation>(reader.u32());
     const auto status = reader.u32();

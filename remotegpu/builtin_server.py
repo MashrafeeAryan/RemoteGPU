@@ -10,14 +10,14 @@ from remotegpu.launch_environment import build_target
 from remotegpu.paths import PROJECT
 from remotegpu.processes import stop_process
 
-LISTENER = re.compile(r"^KernelRelay listening on 127\.0\.0\.1:(\d+)")
+LISTENER = re.compile(r"^RemoteGPU listening on 127\.0\.0\.1:(\d+)")
 
 
 @contextmanager
 def builtin_server(gpu, port):
-    build_target("build/kernelrelay-server")
+    build_target("build/remotegpu-server")
     child = subprocess.Popen([
-        str(PROJECT / "build" / "kernelrelay-server"), "--device", "0", "--port", str(port),
+        str(PROJECT / "build" / "remotegpu-server"), "--device", "0", "--port", str(port),
     ], stdout=subprocess.PIPE, text=True, start_new_session=True,
         env={**os.environ, "CUDA_VISIBLE_DEVICES": gpu.uuid})
     try:

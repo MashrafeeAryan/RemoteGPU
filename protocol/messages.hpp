@@ -39,7 +39,7 @@ enum class Operation : uint32_t {
 
 using Bytes = std::vector<uint8_t>;
 using ByteView = std::span<const uint8_t>;
-constexpr uint32_t protocol_magic = 0x4b524c59; // KRLY
+constexpr uint32_t protocol_magic = 0x4b524c59; // Stable wire marker
 constexpr uint32_t protocol_version = 1;
 constexpr size_t max_payload = 16 * 1024 * 1024;
 constexpr size_t copy_chunk = 8 * 1024 * 1024;

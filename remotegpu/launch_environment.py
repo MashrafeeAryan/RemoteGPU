@@ -20,7 +20,7 @@ def prepare_application(engine):
 def environment_for(engine, libraries, address, port):
     if engine == BUILTIN:
         return library_environment(libraries, {
-            "KERNELRELAY_HOST": address, "KERNELRELAY_PORT": str(port),
+            "REMOTEGPU_HOST": address, "REMOTEGPU_PORT": str(port),
             "CUDA_VISIBLE_DEVICES": "0",
         })
     endpoint = f"http://{address}:{port}"

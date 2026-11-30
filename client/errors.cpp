@@ -1,4 +1,4 @@
-#include "kernelrelay/cuda.h"
+#include "remotegpu/cuda.h"
 
 namespace {
 

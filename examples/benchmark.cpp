@@ -1,4 +1,4 @@
-#include "kernelrelay/cuda.h"
+#include "remotegpu/cuda.h"
 
 #include <charconv>
 #include <chrono>
@@ -120,7 +120,7 @@ void benchmark(const char* module_path, unsigned int count, unsigned int iterati
 
 int main(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--help") {
-        std::cout << "Usage: kernelrelay-benchmark [PTX_FILE] [ELEMENTS] [ITERATIONS]\n";
+        std::cout << "Usage: remotegpu-benchmark [PTX_FILE] [ELEMENTS] [ITERATIONS]\n";
         return 0;
     }
     try {

@@ -18,14 +18,14 @@ CUresult Client::initialize() {
     if (socket_) return CUDA_SUCCESS;
     if (connected_before_) return CUDA_ERROR_DEINITIALIZED;
 
-    const char* host = std::getenv("KERNELRELAY_HOST");
-    const char* configured_port = std::getenv("KERNELRELAY_PORT");
+    const char* host = std::getenv("REMOTEGPU_HOST");
+    const char* configured_port = std::getenv("REMOTEGPU_PORT");
     uint16_t port = 48555;
     if (configured_port) {
         const std::string_view value(configured_port);
         const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), port);
         if (error != std::errc{} || end != value.data() + value.size() || port == 0) {
-            throw std::runtime_error("KERNELRELAY_PORT must be between 1 and 65535");
+            throw std::runtime_error("REMOTEGPU_PORT must be between 1 and 65535");
         }
     }
     auto connection = connect_tcp(host ? host : "127.0.0.1", port);

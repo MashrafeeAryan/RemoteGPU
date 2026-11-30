@@ -80,12 +80,12 @@ void serve_session(Socket client, const Driver& driver, CUdevice device,
             send_frame(client, request->operation, reply.result, reply.data);
         }
     } catch (const std::exception& error) {
-        std::cerr << "KernelRelay session ended: " << error.what() << '\n';
+        std::cerr << "RemoteGPU session ended: " << error.what() << '\n';
     }
 
     const auto cleaned = session.close();
     if (cleaned != CUDA_SUCCESS) {
-        std::cerr << "KernelRelay could not destroy a CUDA context (" << cleaned
+        std::cerr << "RemoteGPU could not destroy a CUDA context (" << cleaned
                   << "). Restart the server before reusing this GPU.\n";
     }
     state = cleaned == CUDA_SUCCESS ? WorkerState::ready : WorkerState::failed;
@@ -100,7 +100,7 @@ void run(const Options& options) {
     check_cuda(driver, driver.get_device(&device, options.device), "select NVIDIA GPU");
 
     const auto listener = listen_loopback(options.port);
-    std::cout << "KernelRelay listening on 127.0.0.1:" << bound_port(listener)
+    std::cout << "RemoteGPU listening on 127.0.0.1:" << bound_port(listener)
               << " (GPU " << options.device << ")" << std::endl;
 
     std::atomic state{WorkerState::ready};
@@ -151,13 +151,13 @@ void run(const Options& options) {
 
 int main(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--help") {
-        std::cout << "Usage: kernelrelay-server [--port 48555] [--device 0]\n";
+        std::cout << "Usage: remotegpu-server [--port 48555] [--device 0]\n";
         return 0;
     }
     try {
         run(parse_options(argc, argv));
     } catch (const std::exception& error) {
-        std::cerr << "KernelRelay: " << error.what() << '\n';
+        std::cerr << "RemoteGPU: " << error.what() << '\n';
         return 1;
     }
 }

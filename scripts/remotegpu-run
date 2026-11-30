@@ -2,13 +2,13 @@
 set -euo pipefail
 
 if [[ $# -eq 0 ]]; then
-    echo "Usage: kernelrelay-run PROGRAM [ARGS...]" >&2
+    echo "Usage: remotegpu-run PROGRAM [ARGS...]" >&2
     exit 2
 fi
 
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 if [[ ! -f "$project_dir/build/client/libcuda.so.1" ]]; then
-    echo "KernelRelay's client library is missing. Run make first." >&2
+    echo "RemoteGPU's client library is missing. Run make first." >&2
     exit 1
 fi
 

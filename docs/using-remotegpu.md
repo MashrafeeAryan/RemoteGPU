@@ -60,7 +60,7 @@ built-in CUDA engine over SSH.
   the NVIDIA driver and NVIDIA Container Toolkit.
 - **Built-in CUDA** uses the original RemoteGPU library. It needs GNU Make
   and a C++20 compiler and supports the CUDA Driver API subset in
-  [cuda.h](../include/kernelrelay/cuda.h). Select the same engine on both sides.
+  [cuda.h](../include/remotegpu/cuda.h). Select the same engine on both sides.
 
 The ordinary CUDA libraries and the program are installed on the computer
 that runs the program. The shared computer runs the GPU commands over TCP.

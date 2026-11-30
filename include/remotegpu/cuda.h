@@ -1,5 +1,5 @@
-#ifndef KERNELRELAY_CUDA_H
-#define KERNELRELAY_CUDA_H
+#ifndef REMOTEGPU_CUDA_H
+#define REMOTEGPU_CUDA_H
 
 #include <stddef.h>
 
@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-/* The Linux CUDA Driver API subset exported by KernelRelay. */
+/* The Linux CUDA Driver API subset exported by RemoteGPU. */
 typedef int CUdevice;
 typedef unsigned long long CUdeviceptr;
 typedef struct CUctx_st *CUcontext;
@@ -17,7 +17,7 @@ typedef struct CUstream_st *CUstream;
 typedef enum CUdevice_attribute_enum {
     CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR = 75,
     CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MINOR = 76,
-    KERNELRELAY_DEVICE_ATTRIBUTE_RANGE = 0x7fffffff
+    REMOTEGPU_DEVICE_ATTRIBUTE_RANGE = 0x7fffffff
 } CUdevice_attribute;
 
 typedef enum cudaError_enum {

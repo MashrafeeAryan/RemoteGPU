@@ -25,7 +25,7 @@ ssh name@host
 ```sh
 git clone https://github.com/MashrafeeAryan/RemoteGPU.git
 cd RemoteGPU
-make && ./build/kernelrelay-server
+make && ./build/remotegpu-server
 ```
 
 Leave this terminal open.
@@ -49,14 +49,14 @@ RemoteGPU closes the SSH connection when your program exits.
 On your computer, build and run the benchmark through RemoteGPU:
 
 ```sh
-make build/kernelrelay-benchmark
-./scripts/remotegpu name@host ./build/kernelrelay-benchmark
+make build/remotegpu-benchmark
+./scripts/remotegpu name@host ./build/remotegpu-benchmark
 ```
 
 For comparison, run the same benchmark directly on the GPU computer:
 
 ```sh
-./build/kernelrelay-benchmark
+./build/remotegpu-benchmark
 ```
 
 Use GPU 0 for both runs. The benchmark checks every answer and prints a
@@ -68,8 +68,8 @@ of sending data. Use the same values when you run the benchmark directly on
 the GPU computer.
 
 ```sh
-./scripts/remotegpu name@host ./build/kernelrelay-benchmark examples/vector_add.ptx 1024 1000
-./scripts/remotegpu name@host ./build/kernelrelay-benchmark examples/vector_add.ptx 4000000 100
+./scripts/remotegpu name@host ./build/remotegpu-benchmark examples/vector_add.ptx 1024 1000
+./scripts/remotegpu name@host ./build/remotegpu-benchmark examples/vector_add.ptx 4000000 100
 ```
 
 </details>
@@ -84,7 +84,7 @@ Building RemoteGPU requires no CUDA toolkit.
 SSH encrypts the connection between the two computers. For a custom SSH
 port, use a saved SSH alias or enter the full SSH URL.
 
-[Supported CUDA commands](include/kernelrelay/cuda.h) include finding the GPU,
+[Supported CUDA commands](include/remotegpu/cuda.h) include finding the GPU,
 making space in GPU memory, copying data, loading PTX, launching GPU functions
 with `kernelParams`, using explicit streams, and waiting for work to finish.
 A **kernel** is a function that runs on the GPU. A **stream** is a queue of GPU
@@ -100,7 +100,7 @@ GPU on a trusted machine where you control access to local ports.
 The server listens only on the GPU computer’s **loopback address**, which is
 reachable from that computer. The SSH tunnel connects to it there. The
 launcher connects to `127.0.0.1:48555` on your computer by default. To use a
-different tunnel endpoint, set `KERNELRELAY_HOST` and `KERNELRELAY_PORT`.
+different tunnel endpoint, set `REMOTEGPU_HOST` and `REMOTEGPU_PORT`.
 
 PyTorch, the CUDA Runtime API, managed memory, asynchronous copies, and
 per-thread default streams are outside the supported set.

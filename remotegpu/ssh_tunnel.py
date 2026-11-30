@@ -15,9 +15,9 @@ def ssh_tunnel(destination, remote_port):
     destination = ssh_target(destination)
     remote_port = port(remote_port)
     try:
-        local_port = port(int(os.environ.get("KERNELRELAY_PORT", DEFAULT_GPU_PORT)))
+        local_port = port(int(os.environ.get("REMOTEGPU_PORT", DEFAULT_GPU_PORT)))
     except ValueError as error:
-        raise RemoteGpuError("KERNELRELAY_PORT must be a numeric port.") from error
+        raise RemoteGpuError("REMOTEGPU_PORT must be a numeric port.") from error
 
     with tempfile.TemporaryDirectory(prefix="remotegpu-", dir="/tmp") as directory:
         socket = Path(directory) / "ssh"

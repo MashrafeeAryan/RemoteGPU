@@ -23,7 +23,7 @@ esac
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 make -s -C "$project_dir" build/client/libcuda.so
 
-local_port=${KERNELRELAY_PORT:-48555}
+local_port=${REMOTEGPU_PORT:-48555}
 tunnel_dir=$(mktemp -d /tmp/remotegpu.XXXXXX)
 socket="$tunnel_dir/ssh"
 
@@ -43,5 +43,5 @@ ssh -fNT -M -S "$socket" -o ControlPersist=no \
     -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
     -L "127.0.0.1:$local_port:127.0.0.1:48555" -- "$ssh_login"
 
-KERNELRELAY_HOST=127.0.0.1 KERNELRELAY_PORT="$local_port" \
-    "$project_dir/scripts/kernelrelay-run" "$@"
+REMOTEGPU_HOST=127.0.0.1 REMOTEGPU_PORT="$local_port" \
+    "$project_dir/scripts/remotegpu-run" "$@"

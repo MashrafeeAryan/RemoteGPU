@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kernelrelay/cuda.h"
+#include "remotegpu/cuda.h"
 #include "protocol/socket.hpp"
 
 #include <cstdio>
@@ -46,7 +46,7 @@ CUresult api(Action action) noexcept {
         connection.disconnect();
         return CUDA_ERROR_OUT_OF_MEMORY;
     } catch (const std::exception& error) {
-        std::fprintf(stderr, "KernelRelay: %s\n", error.what());
+        std::fprintf(stderr, "RemoteGPU: %s\n", error.what());
         connection.disconnect();
         return CUDA_ERROR_OPERATING_SYSTEM;
     }

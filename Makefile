@@ -10,9 +10,9 @@ SERVER = $(addprefix build/server/,main.o driver.o session.o memory.o kernels.o)
 DEPS = $(PROTOCOL:.o=.d) $(CLIENT:.o=.d) $(SERVER:.o=.d) build/examples/benchmark.d
 
 .PHONY: all clean
-all: build/kernelrelay-server build/client/libcuda.so build/kernelrelay-benchmark
+all: build/remotegpu-server build/client/libcuda.so build/remotegpu-benchmark
 
-build/kernelrelay-server: $(SERVER) $(PROTOCOL)
+build/remotegpu-server: $(SERVER) $(PROTOCOL)
 	$(CXX) $(LDFLAGS) $^ -ldl $(LDLIBS) -o $@
 
 build/client/libcuda.so.1: $(CLIENT) $(PROTOCOL) client/exports.map
@@ -22,7 +22,7 @@ build/client/libcuda.so.1: $(CLIENT) $(PROTOCOL) client/exports.map
 build/client/libcuda.so: build/client/libcuda.so.1
 	ln -sf libcuda.so.1 $@
 
-build/kernelrelay-benchmark: build/examples/benchmark.o build/client/libcuda.so
+build/remotegpu-benchmark: build/examples/benchmark.o build/client/libcuda.so
 	$(CXX) $(LDFLAGS) $< -Lbuild/client -lcuda $(LDLIBS) -o $@
 
 build/%.o: %.cpp
