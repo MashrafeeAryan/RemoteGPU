@@ -65,8 +65,8 @@ built-in CUDA engine over SSH.
 The ordinary CUDA libraries and the program are installed on the computer
 that runs the program. The shared computer runs the GPU commands over TCP.
 The broader backend uses the upstream [Lupine](https://github.com/lupinemachines/lupine)
-CUDA 13.3.1 release images. They are distributed by Lupine upstream under the
-Apache-2.0 license.
+CUDA 13.3.1 release images. Lupine’s source is Apache-2.0. The images also
+contain NVIDIA components under their own licenses.
 
 ## Terminal commands
 
