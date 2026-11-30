@@ -85,7 +85,7 @@ class RunView(ttk.Frame):
         self.gpus = {
             f"{item['name']} · {item['gpu']['model']} ({item['id'][-5:]})": item["id"]
             for item in entries
-            if item["engine"] == ENGINE_LABELS[self.engine.get()] and item["status"] == "available"
+            if item["engine"] == ENGINE_LABELS[self.engine.get()]
         }
         self.selector.configure(values=("Auto", *self.gpus))
         if self.device.get() not in self.gpus:
