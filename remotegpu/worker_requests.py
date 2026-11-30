@@ -7,7 +7,7 @@ async def register(state, member, message, reader, writer):
     entry = state.catalog.describe(member, message)
     if entry.id in state.sessions.workers:
         raise PoolError("busy", "This GPU is already sharing.")
-    state.catalog.remember(entry)
+    entry = state.catalog.remember(entry)
     worker = Worker(entry, writer)
     state.sessions.workers[entry.id] = worker
     try:
@@ -32,4 +32,4 @@ async def change_sharing(state, member, identity, paused):
         raise PoolError("owner", "Choose an online GPU that belongs to you.")
     if type(paused) is not bool:
         raise PoolError("invalid", "Choose whether to pause sharing.")
-    worker.paused = paused
+    state.catalog.set_paused(worker.entry, paused)

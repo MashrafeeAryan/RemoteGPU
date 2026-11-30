@@ -11,8 +11,11 @@ MAX_CONNECTIONS = 64
 class Worker:
     entry: object
     writer: object
-    paused: bool = False
     lease: object = None
+
+    @property
+    def paused(self):
+        return self.entry.paused
 
     @property
     def status(self):
