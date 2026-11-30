@@ -1,12 +1,16 @@
+import asyncio
+
 from remotegpu.async_command import run_async
 from remotegpu.backends import COMPATIBLE, ENGINES
 from remotegpu.cli_types import gpu_number, network_port
 from remotegpu.gpu_server import gpu_server
+from remotegpu.gpu_runtime import supervise
 from remotegpu.inputs import display_name
 from remotegpu.inventory import choose_device, discover
 from remotegpu.paths import DEFAULT_GPU_PORT
 from remotegpu.pool_client import request
 from remotegpu.settings import get_membership
+from remotegpu.shared_backend import shared_backend
 from remotegpu.worker import share
 
 
@@ -30,14 +34,13 @@ def change(args):
 
 def start_gpu(args):
     gpu = choose_device(args.device)
-    with gpu_server(args.engine, gpu, args.port) as port:
-        print(f"{gpu.model} is accepting {args.engine} connections on 127.0.0.1:{port}.",
+    with gpu_server(args.engine, gpu, args.port) as endpoint:
+        print(f"{gpu.model} is accepting {args.engine} connections on 127.0.0.1:{endpoint.port}.",
               flush=True)
-        run_async(keep_running())
+        run_async(supervise(lambda: endpoint, keep_running()))
 
 
 async def keep_running():
-    import asyncio
     await asyncio.Event().wait()
 
 
@@ -45,8 +48,8 @@ def publish(args):
     profile = get_membership()
     name = display_name(args.name)
     gpu = choose_device(args.device)
-    with gpu_server(args.engine, gpu) as port:
-        run_async(share(profile, name, args.engine, gpu, port))
+    with shared_backend(args.engine, gpu) as backend:
+        run_async(supervise(backend.current, share(profile, name, args.engine, gpu, backend)))
 
 
 def engine_option(command):

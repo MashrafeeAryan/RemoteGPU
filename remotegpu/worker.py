@@ -1,5 +1,4 @@
 import asyncio
-from contextlib import suppress
 
 from remotegpu.errors import PoolError, RemoteGpuError
 from remotegpu.pool_client import open_request
@@ -14,8 +13,9 @@ async def stop_bridges(bridges, lease=None):
     await asyncio.gather(*active, return_exceptions=True)
 
 
-async def registered(profile, name, engine, gpu, port):
+async def registered(profile, name, engine, gpu, backend):
     bridges = {}
+    dirty = False
     async with open_request(
         profile, "register", name=name, engine=engine, gpu=gpu.message(),
     ) as ((reader, writer), response):
@@ -25,22 +25,30 @@ async def registered(profile, name, engine, gpu, port):
                 message = await receive(reader, timeout=None)
                 if message.get("type") == "bridge":
                     ticket, lease = message["ticket"], message["lease"]
-                    task = asyncio.create_task(serve_bridge(profile, port, ticket, writer))
+                    dirty = True
+                    task = asyncio.create_task(serve_bridge(
+                        profile, backend.current().port, ticket, writer,
+                    ))
                     bridges[ticket] = (lease, task)
                     task.add_done_callback(lambda _, key=ticket: bridges.pop(key, None))
                 elif message.get("type") == "release":
                     await stop_bridges(bridges, message["lease"])
+                    if dirty:
+                        dirty = False
+                        await asyncio.to_thread(backend.reset)
                     await send(writer, {"type": "released", "lease": message["lease"]})
                 else:
                     raise RemoteGpuError("Unexpected message from the pool coordinator.")
         finally:
             await stop_bridges(bridges)
+            if dirty:
+                await asyncio.to_thread(backend.reset)
 
 
-async def share(profile, name, engine, gpu, port):
+async def share(profile, name, engine, gpu, backend):
     while True:
         try:
-            await registered(profile, name, engine, gpu, port)
+            await registered(profile, name, engine, gpu, backend)
         except PoolError as error:
             if error.code not in ("offline", "busy"):
                 raise

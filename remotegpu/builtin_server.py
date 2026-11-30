@@ -5,6 +5,7 @@ import subprocess
 from contextlib import contextmanager
 
 from remotegpu.errors import RemoteGpuError
+from remotegpu.gpu_runtime import Endpoint
 from remotegpu.launch_environment import build_target
 from remotegpu.paths import PROJECT
 from remotegpu.processes import stop_process
@@ -28,7 +29,7 @@ def builtin_server(gpu, port):
         match = LISTENER.match(line)
         if not match:
             raise RemoteGpuError("The built-in CUDA server could not open its port.")
-        yield int(match[1])
+        yield Endpoint(int(match[1]), lambda: child.poll() is None)
     finally:
         stop_process(child)
         child.stdout.close()
