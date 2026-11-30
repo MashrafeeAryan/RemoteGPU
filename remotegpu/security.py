@@ -11,7 +11,7 @@ def server_tls(cert, key):
 
 
 def client_tls(certificate):
-    context = ssl.create_default_context()
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     try:
         context.load_verify_locations(cadata=certificate)
