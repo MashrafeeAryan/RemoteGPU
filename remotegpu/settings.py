@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from remotegpu.errors import RemoteGpuError
+from remotegpu.locks import take_lock
 from remotegpu.paths import PROFILE_FILE
 from remotegpu.private_files import write_json
 from remotegpu.ssh_target import ssh_target
@@ -20,15 +21,18 @@ def read_settings(path=PROFILE_FILE):
 
 
 def set_membership(membership):
-    settings = read_settings()
-    settings["membership"] = membership
-    write_json(PROFILE_FILE, settings)
+    update("membership", membership)
 
 
 def save_direct_target(destination):
-    settings = read_settings()
-    settings["direct_target"] = ssh_target(destination)
-    write_json(PROFILE_FILE, settings)
+    update("direct_target", ssh_target(destination))
+
+
+def update(key, value):
+    with take_lock(PROFILE_FILE.with_suffix(".lock"), wait=True):
+        settings = read_settings()
+        settings[key] = value
+        write_json(PROFILE_FILE, settings)
 
 
 def get_membership(settings=None):
